@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>TamaPixelGame</title>
+<style>
+:root{--bg:#f0f2f5;--s:#fff;--t:#1a1a1a;--p:#6366f1;--b:#ddd;--r:#dbeafe}
+[data-theme="dark"]{--bg:#121212;--s:#1e1e1e;--t:#f5f5f5;--p:#818cf8;--b:#333;--r:#1e293b}
+body{box-sizing:border-box;margin:0 auto;font-family:sans-serif;background:var(--bg);color:var(--t);padding:12px;max-width:480px;-webkit-tap-highlight-color:transparent}
+div,header,input,select,button,h3,h4,p,span{box-sizing:border-box;margin:0;padding:0}
+header,.row{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px}
+select,button,input{background:var(--s);color:var(--t);border:1px solid var(--b);padding:8px;border-radius:8px;font-size:.85rem}
+button{font-weight:bold;cursor:pointer}button:disabled{opacity:.4}
+input{width:100%;margin-bottom:8px}
+.tabs,.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.act,.on{background:var(--p);color:#fff;border-color:var(--p)}
+.card,.sec.on{display:block;background:var(--s);color:var(--t);border:1px solid var(--b);border-radius:14px;padding:12px;margin-bottom:10px}
+.sec{display:none}
+.room{position:relative;height:185px;border-radius:12px;border:2px solid var(--b);background:var(--r) center/cover;image-rendering:pixelated;display:flex;flex-direction:column;align-items:center;justify-content:center;margin-bottom:10px}
+.hud{position:absolute;top:6px;left:8px;right:8px;display:flex;justify-content:space-between;font-size:.78rem;font-weight:bold;background:rgba(0,0,0,.65);color:#fff;padding:3px 8px;border-radius:8px}
+.pet{font-size:4rem;animation:b 1.3s infinite}@keyframes b{50%{transform:translateY(-10px)}}.slp,.dead{animation:none;opacity:.75}
+.say{background:rgba(0,0,0,.78);color:#fff;padding:4px 10px;border-radius:10px;font-size:.8rem;margin-top:6px;text-align:center}
+.bar{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:.8rem}.bar span{width:85px}
+.bg{flex:1;height:8px;background:var(--bg);border-radius:5px;overflow:hidden}.fill{height:100%;transition:.3s}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);aspect-ratio:1;border:2px solid var(--b);margin:8px 0;touch-action:none}
+.cell{border:.5px solid rgba(128,128,128,.2)}.sw{width:24px;height:24px;border-radius:50%;border:2px solid var(--b)}.sw.sel{transform:scale(1.2);border-color:var(--t)}
+.area{position:relative;height:130px;background:var(--bg);border-radius:10px;margin-top:8px;overflow:hidden}
+#star{position:absolute;font-size:2rem;display:none}
+.toilets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.toilet{font-size:2.2rem;background:var(--bg);border:2px solid var(--b);border-radius:10px;padding:10px;text-align:center;cursor:pointer}
+.toilet.clean{opacity:.5}
+.lock{font-size:.75rem;color:#ef4444;text-align:center;margin:4px 0}
+.food-info{font-size:.8rem;text-align:center;margin-bottom:8px;background:var(--bg);padding:6px;border-radius:8px}
+#notifica{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:#ff5722;color:#fff;padding:12px 16px;border-radius:20px;font-weight:bold;display:none;z-index:999;width:90%;max-width:340px;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+</style>
+</head>
+<body>
+<div id="notifica"></div>
+<header><h3>👾 TamaPixelGame</h3><div><select id="ls"><option value="it">🇮🇹 IT</option><option value="en">🇬🇧 EN</option><option value="ja">🇯🇵 JP</option></select><select id="ts"><option value="system">📱 Auto</option><option value="dark">🌙 Scuro</option><option value="light">☀️ Chiaro</option></select></div></header>
+<div style="display:flex;gap:6px;margin-bottom:10px"><button type="button" id="btnNotif" class="act" style="flex:1">🔔 Attiva Notifiche</button><button type="button" id="btnVerso" style="flex:1">🔊 Verso</button></div>
+<p id="statoNotif" style="font-size:.75rem;text-align:center;margin-bottom:8px;opacity:.7">Notifiche: non attive - premi 🔔 per attivarle su PC e Android</p>
+<div id="auth" class="card"><h4 id="authTitle" style="margin-bottom:8px">🔐 Accedi o Crea Tama</h4><input id="un" type="text" placeholder="Nome del Tama"><input id="up" type="password" placeholder="Password"><select id="sexSel" style="width:100%;margin-bottom:8px"><option value="maschio">🐓 Maschio</option><option value="femmina">🐔 Femmina</option></select><button type="button" id="enterBtn" class="act" style="width:100%">Entra</button><p id="lge" style="color:#ef4444;font-size:.8rem;margin-top:6px;text-align:center"></p><p style="font-size:.75rem;text-align:center;margin-top:6px;opacity:.7">⌨️ Trucco PC: premi M per +1 anno</p></div>
+<div id="app" style="display:none">
+  <div class="tabs"><button type="button" class="on" id="b0">🐾 Stanza</button><button type="button" id="b1">🎮 Giochi</button><button type="button" id="b2">🎨 Sfondo</button></div>
+  <div class="sec on" id="s0">
+    <div class="room" id="rm"><div class="hud"><span id="tname"></span><span id="age"></span><span id="coin"></span></div><div class="pet" id="pt">🐣</div><div class="say" id="sy"></div></div>
+    <div id="phaseInfo" class="food-info"></div>
+    <div class="bar"><span id="lblHunger">🍎 Fame</span><div class="bg"><div class="fill" id="bf" style="background:#22c55e"></div></div></div>
+    <div class="bar"><span id="lblHappy">💖 Felicità</span><div class="bg"><div class="fill" id="bh" style="background:#ec4899"></div></div></div>
+    <div class="bar"><span id="lblEnergy">⚡ Energia</span><div class="bg"><div class="fill" id="be" style="background:#eab308"></div></div></div>
+    <div class="bar"><span id="lblClean">🧼 Pulizia</span><div class="bg"><div class="fill" id="bc" style="background:#38bdf8"></div></div></div>
+    <div class="bar"><span id="lblHealth">❤️‍🩹 Salute</span><div class="bg"><div class="fill" id="bl" style="background:#ef4444"></div></div></div>
+    <div class="acts" id="alive-ui"><button type="button" class="act" id="btnFeed">🍼 Latte (5🪙)</button><button type="button" class="act" id="btnMed">💊 Cura (10🪙)</button><button type="button" class="act" id="btnWash">🧼 Lava</button><button type="button" class="act" id="btnHug">✋ Coccola</button><button type="button" id="sb">💤 Dormi</button><button type="button" id="btnOut">🚪 Esci</button></div>
+    <button type="button" class="act" id="dead-ui" style="display:none;width:100%">🔄 Nuovo Uovo</button>
+  </div>
+  <div class="sec" id="s1">
+    <h4 id="rpsTitle">✊✋✌️ Sasso, Carta, Forbice <span style="font-size:.7rem" id="rpsYear">- Anno 1</span></h4>
+    <div class="row" style="margin:8px 0"><button type="button" id="rps0" style="font-size:1.6rem;flex:1">✊</button><button type="button" id="rps1" style="font-size:1.6rem;flex:1">✋</button><button type="button" id="rps2" style="font-size:1.6rem;flex:1">✌️</button></div><p id="rr" style="text-align:center;font-weight:bold;font-size:.85rem"></p><hr style="margin:10px 0">
+    <h4><span id="starTitle">⭐ Acchiappa la Stella</span> <span style="font-size:.7rem" id="starLock"></span></h4><p id="starLockMsg" class="lock"></p><div class="row"><span id="cs" style="font-size:.85rem">Score: 0</span><button type="button" class="act" id="btnStar">Gioca</button></div><div class="area" id="ar"><div id="star">⭐</div></div><hr style="margin:10px 0">
+    <h4><span id="bathTitle">🚽 Pulisci i Bagni</span> <span style="font-size:.7rem" id="bathLock"></span></h4><p class="lock" id="bathLockMsg"></p><p id="bathDesc" style="font-size:.8rem">Anno 2: +3🪙 a bagno - Anno 3: +6🪙 a bagno!</p><p id="bathScore" style="font-size:.85rem;font-weight:bold">Bagni puliti: 0/6</p><button type="button" class="act" id="btnBath" style="width:100%;margin-top:6px">🧹 Inizia a Pulire</button><div class="toilets" id="toilets"></div>
+  </div>
+  <div class="sec" id="s2"><h4 id="bgTitle">🎨 Disegna lo sfondo</h4><div class="row" id="pal" style="margin-top:8px"></div><div class="grid" id="grd"></div><div class="row"><button type="button" style="flex:1" id="btnClr">🗑️ Pulisci</button><button type="button" class="act" style="flex:1" id="btnBg">✅ Usa Sfondo</button></div></div>
+</div>
+<script>
+var g=id=>document.getElementById(id);
+var getS=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+var setS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+var ln=getS('tp_l')||'it', th=getS('tp_t')||'system';
+var TR={
+it:{authTitle:'🔐 Accedi o Crea Tama',enter:'Entra',namePh:'Nome del Tama',passPh:'Password',need:'Inserisci nome e password',wrong:'Password errata!',room:'🐾 Stanza',games:'🎮 Giochi',bg:'🎨 Sfondo',hunger:'🍎 Fame',happy:'💖 Felicità',energy:'⚡ Energia',clean:'🧼 Pulizia',health:'❤️‍🩹 Salute',med:'💊 Cura (10🪙)',wash:'🧼 Lava',hug:'✋ Coccola',sleep:'💤 Dormi',wake:'☀️ Sveglia',exit:'🚪 Esci',newEgg:'🔄 Nuovo Uovo',rps:'✊✋✌️ Sasso, Carta, Forbice',year1:'- Anno 1',star:'⭐ Acchiappa la Stella',play:'Gioca',bath:'🚽 Pulisci i Bagni',bathDesc:'Anno 2: +3🪙 a bagno - Anno 3: +6🪙 a bagno!',bathClean:'Bagni puliti: ',bathBtn:'🧹 Inizia a Pulire',bgTitle:'🎨 Disegna lo sfondo',clear:'🗑️ Pulisci',useBg:'✅ Usa Sfondo',hello:'Ciao! Sono tornato!',born:'Ciao! Sono nato!',zzz:'Zzz...',yum:'Gnam! ',better:'Mi sento meglio!',cleanMsg:'Che pulito!',love:'Ti voglio bene!',hi:'Ciao!',dead:'È morto... ha vissuto dei bei 3 anni 😢',deadHunger:'È morto di fame... non gli davi da mangiare 😢',deadHappy:'È morto di noia... non giocavi più con lui 😢',bday:'🎂 Buon compleanno! Mese ',coins:'🪙)',yearLabel:'Anno ',months:' mesi',monthLife:' di vita',eat:'Mangia: ',needCoins:'Poche monete! Pulisci i bagni!',needCoins2:'Poche monete!',mustY2:'Devi essere Anno 2!',mustChick:'Devi diventare Pulcino (Anno 2) per giocare!',mustChickWork:'Devi diventare Pulcino (Anno 2) per lavorare!',unlocked:' - Sbloccato! ✅',locked:' - Anno 2 🔒',win:'Hai vinto! (+5🪙 +10💖)',lose:'Ha vinto lui!',draw:'Pareggio!',cleanAll:'Bravissimo! Bagni pulitissimi! +',cleanToilets:'Pulisci tutti i bagni! Toccali!',niceRoom:'Bella stanza!',skip:'⏩ Avanti di 1 anno! Ora sei Anno ',phases:['Neonato','Pulcino','Adulto'],foods:['Latte','Panino','Pizza']},
+en:{authTitle:'🔐 Login or Create Tama',enter:'Enter',namePh:'Tama Name',passPh:'Password',need:'Enter name and password',wrong:'Wrong password!',room:'🐾 Room',games:'🎮 Games',bg:'🎨 Background',hunger:'🍎 Hunger',happy:'💖 Happiness',energy:'⚡ Energy',clean:'🧼 Cleanliness',health:'❤️‍🩹 Health',med:'💊 Heal (10🪙)',wash:'🧼 Wash',hug:'✋ Cuddle',sleep:'💤 Sleep',wake:'☀️ Wake up',exit:'🚪 Exit',newEgg:'🔄 New Egg',rps:'✊✋✌️ Rock, Paper, Scissors',year1:'- Year 1',star:'⭐ Catch the Star',play:'Play',bath:'🚽 Clean Toilets',bathDesc:'Year 2: +3🪙 per toilet - Year 3: +6🪙 per toilet!',bathClean:'Toilets cleaned: ',bathBtn:'🧹 Start Cleaning',bgTitle:'🎨 Draw Background',clear:'🗑️ Clear',useBg:'✅ Use Background',hello:'Hi! I am back!',born:'Hi! I was born!',zzz:'Zzz...',yum:'Yum! ',better:'I feel better!',cleanMsg:'So clean!',love:'I love you!',hi:'Hi!',dead:'It died... it lived 3 beautiful years 😢',deadHunger:'Died of hunger... 😢',deadHappy:'Died of boredom... 😢',bday:'🎂 Happy Birthday! Month ',coins:'🪙)',yearLabel:'Year ',months:' months',monthLife:' of life',eat:'Eats: ',needCoins:'Not enough coins! Clean toilets!',needCoins2:'Not enough coins!',mustY2:'You must be Year 2!',mustChick:'You must become Chick (Year 2) to play!',mustChickWork:'You must become Chick (Year 2) to work!',unlocked:' - Unlocked! ✅',locked:' - Year 2 🔒',win:'You won! (+5🪙 +10💖)',lose:'He won!',draw:'Draw!',cleanAll:'Amazing! Super clean toilets! +',cleanToilets:'Clean all toilets! Tap them!',niceRoom:'Nice room!',skip:'⏩ Skip 1 year! Now you are Year ',phases:['Newborn','Chick','Adult'],foods:['Milk','Sandwich','Pizza']},
+ja:{authTitle:'🔐 ログイン / たま作成',enter:'入る',namePh:'たまの名前',passPh:'パスワード',need:'名前とパスワードを入力して',wrong:'パスワードが違うよ！',room:'🐾 部屋',games:'🎮 ゲーム',bg:'🎨 背景',hunger:'🍎 おなか',happy:'💖 しあわせ',energy:'⚡ 元気',clean:'🧼 きれいさ',health:'❤️‍🩹 けんこう',med:'💊 なおす (10🪙)',wash:'🧼 あらう',hug:'✋ だっこ',sleep:'💤 ねる',wake:'☀️ おきる',exit:'🚪 でる',newEgg:'🔄 新しいタマゴ',rps:'✊✋✌️ じゃんけん',year1:'- 1年目',star:'⭐ 星をつかまえろ',play:'あそぶ',bath:'🚽 トイレそうじ',bathDesc:'2年目: 1トイレ +3🪙 - 3年目: +6🪙!',bathClean:'そうじしたトイレ: ',bathBtn:'🧹 そうじスタート',bgTitle:'🎨 背景をかく',clear:'🗑️ けす',useBg:'✅ 背景にする',hello:'ただいま！',born:'こんにちは！うまれたよ！',zzz:'Zzz...',yum:'もぐもぐ！ ',better:'よくなった！',cleanMsg:'ピカピカ！',love:'だいすき！',hi:'こんにちは！',dead:'しんじゃった... 3年間たのしかったね 😢',deadHunger:'おなかがすいてしんじゃった... 😢',deadHappy:'さみしくてしんじゃった... 😢',bday:'🎂 おたんじょうび！ ',coins:'ヶ月目 (+',yearLabel:'',months:'',monthLife:'',eat:'たべもの: ',needCoins:'コインがたりない！トイレそうじして！',needCoins2:'コインがたりない！',mustY2:'2年目にならないとダメ！',mustChick:'ひよこ (2年目) にならないとあそべない！',mustChickWork:'ひよこ (2年目) にならないとはたらけない！',unlocked:' - あけた！ ✅',locked:' - 2年目 🔒',win:'かった！ (+5🪙 +10💖)',lose:'まけた...',draw:'あいこ！',cleanAll:'すごい！ピカピカ！ +',cleanToilets:'トイレを全部そうじして！タップして！',niceRoom:'いいお部屋！',skip:'⏩ 1年すすんだ！今は ',phases:['赤ちゃん','ひよこ','大人'],foods:['ミルク','サンドイッチ','ピザ']}
+};
+function T(k){return (TR[ln]&&TR[ln][k])||TR['it'][k]||k;}
+var MO = 30*24*60*60*1000;
+var YR = 365*24*60*60*1000;
+var acc={}; try{acc=JSON.parse(getS('tp_acc'))||{}}catch(e){}
+var curUser=null,p=null,gd=[],bgUrl='',bday=0,dr=0,sc=0,tm=null,bathCount=0;
+var cols=['#38bdf8','#22c55e','#facc15','#f97316','#ef4444','#a855f7','#ffffff','#1e293b'];
+var curCol=cols[0],bdayTimer=null;
+var FOODS_EMOJI=['🍼','🥪','🍕'];
+var PHASES_EMOJI=['👶','🐥','🐓'];
+var PHASES_PET=['🐣','🐥','🐓'];
+// ===== SUONI + NOTIFICHE =====
+var audioCtx=null, lastNotif=0;
+function getAudio(){ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==='suspended') audioCtx.resume(); return audioCtx; }
+function nota(freq,inizio,durata,tipo,vol){ try{ var ctx=getAudio(); var o=ctx.createOscillator(); var gn=ctx.createGain(); o.type=tipo||'sine'; o.frequency.value=freq; gn.gain.setValueAtTime(0,ctx.currentTime+inizio); gn.gain.linearRampToValueAtTime(vol||0.15,ctx.currentTime+inizio+0.05); gn.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+inizio+durata); o.connect(gn); gn.connect(ctx.destination); o.start(ctx.currentTime+inizio); o.stop(ctx.currentTime+inizio+durata+0.1);}catch(e){} }
+function suonoPio(){ nota(900,0,0.15); nota(1150,0.16,0.15); nota(950,0.32,0.2); }
+function suonoGallo(){ nota(520,0,0.22,'triangle',0.22); nota(680,0.22,0.22,'triangle',0.22); nota(850,0.44,0.22,'triangle',0.22); nota(1050,0.66,0.5,'triangle',0.25); }
+function suonoGallina(){ nota(420,0,0.18,'triangle',0.2); nota(360,0.2,0.18,'triangle',0.2); nota(580,0.4,0.32,'triangle',0.2); }
+function suonoMangia(){ nota(300,0,0.15); nota(240,0.15,0.15); }
+function faiVerso(){
+  if(!p||p.d) return;
+  if(p.s) return;
+  var y=ageY();
+  if(y>=3 && p.sex==='maschio'){ say('CHICCHIRICHI! 🐓'); suonoGallo(); }
+  else if(y>=3 && p.sex==='femmina'){ say('COCODE! 🐔'); suonoGallina(); }
+  else if(y===2 && Math.random()>0.4){ say('PIO PIO! 🐤'); suonoPio(); }
+  else { say('PIO PIO! 🐤'); suonoPio(); }
+}
+async function attivaNotifiche(){
+  if(!("Notification" in window)){ alert("Usa Chrome su PC o Android per le notifiche!"); return; }
+  var perm=await Notification.requestPermission();
+  if(perm==='granted'){ g('statoNotif').textContent='Notifiche: ATTIVE ✅ PC e Android'; g('statoNotif').style.color='#22c55e'; mandaNotifica('Tamapixel attivo! 🐣','Ti avviserò quando ha fame, sonno, è sporco o vuole giocare!'); if(navigator.vibrate) navigator.vibrate([100,50,100]); }
+  else { g('statoNotif').textContent='Notifiche: BLOCCATE ❌ Vai su Impostazioni > Chrome > Notifiche > Consenti'; alert('Devi consentire le notifiche! Impostazioni telefono > App > Chrome > Notifiche > Attiva'); }
+}
+function mandaNotifica(titolo,testo){
+  var ora=Date.now(); if(ora-lastNotif<8000 && !testo.includes('morto')) return; lastNotif=ora;
+  var n=g('notifica'); n.textContent=titolo+' '+testo; n.style.display='block'; setTimeout(()=>n.style.display='none',4000);
+  if(navigator.vibrate) navigator.vibrate([200,100,200,100,300]);
+  if(Notification && Notification.permission==='granted'){
+    try{ var notif=new Notification(titolo,{body:testo,tag:'tamapixel',requireInteraction:true,vibrate:[200,100,200]}); notif.onclick=function(){window.focus(); notif.close();}; }catch(e){}
+  }
+}
+function checkNotifiche(){
+  if(!p||p.d) return;
+  if(p.f<30 && p.f>0) mandaNotifica('Tamapixel 🐣', curUser+': Ho fame! Dammi da mangiare! 🍎');
+  else if(p.e<30) mandaNotifica('Tamapixel 🐣', curUser+': Ho sonno! Voglio dormire! 😴');
+  else if(p.c<30) mandaNotifica('Tamapixel 🐣', curUser+': Sono sporco! Puliscimi! 🧼');
+  else if(p.h<30 && p.h>0) mandaNotifica('Tamapixel 🐣', curUser+': Vuoi giocare con me? Mi annoio! 🎮');
+}
+// ===== FINE SUONI + NOTIFICHE =====
+function setL(v){ln=v;setS('tp_l',v);g('ls').value=v;applyLang();if(p)ui();}
+function applyLang(){
+  g('authTitle').textContent=T('authTitle'); g('enterBtn').textContent=T('enter');
+  g('un').placeholder=T('namePh'); g('up').placeholder=T('passPh');
+  g('b0').textContent=T('room'); g('b1').textContent=T('games'); g('b2').textContent=T('bg');
+  g('lblHunger').textContent=T('hunger'); g('lblHappy').textContent=T('happy'); g('lblEnergy').textContent=T('energy'); g('lblClean').textContent=T('clean'); g('lblHealth').textContent=T('health');
+  g('btnMed').textContent=T('med'); g('btnWash').textContent=T('wash'); g('btnHug').textContent=T('hug'); g('btnOut').textContent=T('exit'); g('dead-ui').textContent=T('newEgg');
+  g('rpsTitle').childNodes[0].textContent=T('rps')+' '; g('rpsYear').textContent=T('year1');
+  g('starTitle').textContent=T('star'); g('btnStar').textContent=T('play');
+  g('bathTitle').textContent=T('bath'); g('bathDesc').textContent=T('bathDesc'); g('btnBath').textContent=T('bathBtn');
+  g('bgTitle').textContent=T('bgTitle'); g('btnClr').textContent=T('clear'); g('btnBg').textContent=T('useBg');
+  if(p){ g('bathScore').textContent=T('bathClean')+bathCount+'/6'; }
+}
+function setT(v){th=v;setS('tp_t',v);g('ts').value=v;var dk=v==='dark'||(v==='system'&&matchMedia('(prefers-color-scheme:dark)').matches);document.documentElement.dataset.theme=dk?'dark':'light';}
+function tab(n){[0,1,2].forEach(i=>{g('b'+i).classList.toggle('on',i===n);g('s'+i).classList.toggle('on',i===n);});}
+var say=txt=>g('sy').textContent=txt;
+var ageY=()=>Math.floor((Date.now()-p.b)/YR)+1;
+var ageM=()=>Math.floor((Date.now()-p.b)/MO);
+function saveAll(){if(!curUser)return; p.lastSeen=Date.now(); acc[curUser]={pw:acc[curUser].pw,p:p,g:gd,bg:bgUrl}; setS('tp_acc',JSON.stringify(acc));}
+function doAuth(){
+  var n=g('un').value.trim(),pw=g('up').value;
+  if(!n||!pw) return g('lge').textContent=T('need');
+  if(acc[n]){ if(acc[n].pw!==pw) return g('lge').textContent=T('wrong'); }
+  else acc[n]={pw:pw,p:{f:80,h:80,e:80,c:80,l:100,m:20,s:0,d:0,b:Date.now(),lm:0,lastSeen:Date.now(),sex:g('sexSel').value,deadReason:''},g:Array(144).fill('#38bdf8'),bg:''};
+  g('lge').textContent=''; curUser=n; p=acc[n].p;
+  if(!p.sex) p.sex=g('sexSel').value;
+  if(p.lastSeen){
+    var orePassate=(Date.now()-p.lastSeen)/(60*60*1000);
+    if(orePassate>0.1 && !p.d){
+      p.f=Math.max(0,p.f-orePassate*4); p.h=Math.max(0,p.h-orePassate*3); p.c=Math.max(0,p.c-orePassate*2);
+      if(p.s) p.e=Math.min(100,p.e+orePassate*5); else p.e=Math.max(0,p.e-orePassate*2);
+      if(p.f<20||p.c<20) p.l=Math.max(0,p.l-orePassate*2);
+    }
+  }
+  gd=(acc[n].g&&acc[n].g.length===144)?acc[n].g:Array(144).fill('#38bdf8');
+  bgUrl=acc[n].bg||''; g('tname').textContent='🏷️ '+n;
+  g('rm').style.backgroundImage=bgUrl?'url('+bgUrl+')':'none';
+  renderGrid(); g('auth').style.display='none'; g('app').style.display='block'; bday=0; ui(); if(!p.d) say(T('hello'));
+  checkNotifiche();
+}
+function doLogout(){saveAll();clearInterval(tm);g('star').style.display='none';curUser=null;p=null;g('up').value='';g('app').style.display='none';g('auth').style.display='block';}
+function ui(){
+  if(!p)return;
+  var y=Math.min(3,ageY()), m=ageM();
+  if(m>p.lm && !p.d && m>0){
+    var mesiSaltati=m-p.lm;
+    p.lm=m; p.m+=10*mesiSaltati; p.h=100; bday=1;
+    if(ln==='ja') say(T('bday')+m+T('coins')+(10*mesiSaltati)+'🪙)');
+    else say(T('bday')+m+' (+'+(10*mesiSaltati)+T('coins'));
+    clearTimeout(bdayTimer); bdayTimer=setTimeout(()=>{bday=0;ui();},5000);
+  }
+  // MORTE: fame o felicità a 0, o salute a 0, o vecchiaia
+  if(!p.d){
+    if(p.f<=0){ p.d=1; p.deadReason='hunger'; }
+    else if(p.h<=0){ p.d=1; p.deadReason='happy'; }
+    else if(ageY()>3 || p.l<=0){ p.d=1; p.deadReason='old'; }
+    if(p.d){
+      var msg = p.deadReason==='hunger' ? T('deadHunger') : (p.deadReason==='happy' ? T('deadHappy') : T('dead'));
+      mandaNotifica('💀 '+curUser+' è morto!', msg);
+    }
+  }
+  if(p.d){ p.l=0; }
+  saveAll();
+  ['f','h','e','c','l'].forEach(k=>g('b'+k).style.width=Math.max(0,Math.min(100,p[k]))+'%');
+  var mesiInAnno=Math.floor(((Date.now()-p.b)%YR)/MO);
+  if(ln==='ja') g('age').textContent=Math.min(3,y)+'年目 - '+mesiInAnno+'ヶ月';
+  else g('age').textContent=T('yearLabel')+Math.min(3,y)+'/3 - '+mesiInAnno+T('months');
+  g('coin').textContent='🪙 '+p.m;
+  g('alive-ui').style.display=p.d?'none':'grid'; g('dead-ui').style.display=p.d?'block':'none';
+  g('pt').classList.toggle('slp',!!p.s&&!p.d); g('pt').classList.toggle('dead',!!p.d);
+  g('sb').textContent=p.s?T('wake'):T('sleep');
+  var phName=T('phases')[y-1], foodName=T('foods')[y-1];
+  var sexIcon = p.sex==='femmina' ? '🐔' : '🐓';
+  if(ln==='ja') g('phaseInfo').textContent=PHASES_EMOJI[y-1]+' '+phName+' '+sexIcon+' - '+T('eat')+FOODS_EMOJI[y-1]+' '+foodName+' ('+([5,7,10][y-1])+'🪙) - '+m+'ヶ月目';
+  else g('phaseInfo').textContent=PHASES_EMOJI[y-1]+' '+phName+' '+sexIcon+' - '+T('eat')+FOODS_EMOJI[y-1]+' '+foodName+' ('+([5,7,10][y-1])+'🪙) - '+T('yearLabel')+m+T('monthLife');
+  g('btnFeed').textContent=FOODS_EMOJI[y-1]+' '+foodName+' ('+([5,7,10][y-1])+'🪙)';
+  g('pt').textContent=p.d?'🪦':(p.s?'😴':(bday?'🎂':(p.l<35||p.f<25?'🤒':(p.c<30?'💩':PHASES_PET[y-1]))));
+  if(p.d){
+    if(p.deadReason==='hunger') say(T('deadHunger'));
+    else if(p.deadReason==='happy') say(T('deadHappy'));
+    else say(T('dead'));
+  }
+  var starOk=y>=2, bathOk=y>=2;
+  g('btnStar').disabled=!starOk||p.d; g('btnBath').disabled=!bathOk||p.d;
+  g('starLock').textContent=starOk?T('unlocked'):T('locked');
+  g('bathLock').textContent=bathOk?T('unlocked'):T('locked');
+  g('starLockMsg').textContent=starOk?'':T('mustChick');
+  g('bathLockMsg').textContent=bathOk?'':T('mustChickWork');
+}
+function doFeed(){if(!p||p.d)return;if(p.s)return say(T('zzz'));var yi=Math.min(2,ageY()-1);var cost=[5,7,10][yi];if(p.m<cost)return say(T('needCoins'));p.m-=cost;bday=0;p.f=Math.min(100,p.f+[25,30,40][yi]);say(T('yum')+FOODS_EMOJI[yi]);suonoMangia();ui();}
+function doMed(){if(!p||p.d)return;if(p.s)return say(T('zzz'));if(p.m<10)return say(T('needCoins2'));var y=ageY();p.m-=10;bday=0;p.l=Math.min(100,p.l+(y===2?40:(y===1?25:20)));say(T('better'));suonoPio();ui();}
+function doWash(){if(!p||p.d)return;if(p.s)return say(T('zzz'));bday=0;p.c=100;say(T('cleanMsg'));suonoPio();ui();}
+function doHug(){if(!p||p.d)return;if(p.s)return say(T('zzz'));bday=0;p.h=Math.min(100,p.h+12);say(T('love'));suonoPio();ui();}
+function doSleep(){if(!p||p.d)return;bday=0;p.s=p.s?0:1;say(p.s?T('zzz'):T('hi'));suonoPio();ui();}
+function doRebirth(){var s=prompt('Maschio o femmina? Scrivi maschio o femmina','maschio')||'maschio'; if(s.toLowerCase().includes('fem')) s='femmina'; else s='maschio'; p={f:80,h:80,e:80,c:80,l:100,m:20,s:0,d:0,b:Date.now(),lm:0,lastSeen:Date.now(),sex:s,deadReason:''};bday=0;say(T('born'));suonoPio();ui();}
+setInterval(()=>{
+  if(!p||p.d)return; var y=ageY();
+  if(p.s){p.e=Math.min(100,p.e+3); p.f=Math.max(0,p.f-0.5);}
+  else if(y===1){p.f=Math.max(0,p.f-1); p.h=Math.max(0,p.h-1); p.c=Math.max(0,p.c-0.5); p.e=Math.max(0,p.e-0.5); if(p.f<35||p.c<35) p.l=Math.max(0,p.l-0.5);}
+  else if(y===2){p.f=Math.max(0,p.f-1.2); p.h=Math.max(0,p.h-1); p.c=Math.max(0,p.c-0.4); p.e=Math.max(0,p.e-0.5); if(p.f<20) p.l=Math.max(0,p.l-0.4);}
+  else {p.f=Math.max(0,p.f-0.8); p.h=Math.max(0,p.h-0.8); p.c=Math.max(0,p.c-0.8); p.e=Math.max(0,p.e-0.8); p.l=Math.max(0,p.l-0.2); if(p.f<30) p.l=Math.max(0,p.l-0.5);}
+  ui(); checkNotifiche();
+},300000);
+// Ogni tanto fa il verso da solo + controlla notifiche anche se non passa molto tempo
+setInterval(()=>{ if(!p||p.d||p.s) return; if(Math.random()>0.6) faiVerso(); checkNotifiche(); },15000);
+function playRps(u){if(!p||p.d)return;if(p.s)return say(T('zzz'));var b=Math.floor(Math.random()*3),ic=['✊','✋','✌️'],r=T('draw');if((u+2)%3===b){p.h=Math.min(100,p.h+10);p.m+=5;ui();r=T('win');}else if(u!==b)r=T('lose');g('rr').textContent=ic[u]+' vs '+ic[b]+' → '+r;}
+function moveStar(){var w=Math.max(10,g('ar').clientWidth-40),h=Math.max(10,g('ar').clientHeight-40);g('star').style.left=Math.floor(Math.random()*w)+'px';g('star').style.top=Math.floor(Math.random()*h)+'px';}
+function startStar(){if(!p||p.d)return;if(p.s)return say(T('zzz'));if(ageY()<2)return say(T('mustY2'));sc=0;g('star').style.display='block';moveStar();var t=10;g('cs').textContent='⏱️ 10s | Score: 0';clearInterval(tm);tm=setInterval(()=>{t--;g('cs').textContent='⏱️ '+t+'s | Score: '+sc;if(t<=0){clearInterval(tm);g('star').style.display='none';var bonus=sc*2;p.h=Math.min(100,p.h+bonus);p.m+=sc;ui();g('cs').textContent='+'+sc+'🪙 +'+bonus+'💖';}},1000);}
+function startBath(){if(!p||p.d)return;if(p.s)return say(T('zzz'));if(ageY()<2)return say(T('mustY2'));bathCount=0;g('bathScore').textContent=T('bathClean')+'0/6';var box=g('toilets');box.innerHTML='';for(let i=0;i<6;i++){var d=document.createElement('div');d.className='toilet';d.textContent='🚽💩';d.onclick=()=>{if(d.classList.contains('clean'))return;d.classList.add('clean');d.textContent='🚽✨';bathCount++;var reward=ageY()===3?6:3;p.m+=reward;p.c=Math.max(0,p.c-2);g('bathScore').textContent=T('bathClean')+bathCount+'/6 (+'+(bathCount*reward)+'🪙)';if(bathCount===6){say(T('cleanAll')+(6*reward)+'🪙');p.h=Math.min(100,p.h+15);}ui();};box.appendChild(d);}say(T('cleanToilets'));}
+cols.forEach((c,idx)=>{var d=document.createElement('div');d.className='sw'+(idx?'':' sel');d.style.background=c;d.onclick=()=>{curCol=c;document.querySelectorAll('.sw').forEach(s=>s.classList.remove('sel'));d.classList.add('sel');};g('pal').appendChild(d);});
+function renderGrid(){g('grd').innerHTML='';gd.forEach((c,idx)=>{var d=document.createElement('div');d.className='cell';d.style.background=c;d.dataset.i=idx;d.onmousedown=()=>{dr=1;paint(d);};d.onmouseenter=()=>{if(dr)paint(d);};g('grd').appendChild(d);});}
+g('grd').ontouchstart=e=>{dr=1;touchPaint(e);};g('grd').ontouchmove=e=>{e.preventDefault();if(dr)touchPaint(e);};window.onmouseup=window.ontouchend=()=>dr=0;
+function touchPaint(e){var hit=document.elementFromPoint(e.touches[0].clientX,e.touches[0].clientY);if(hit&&hit.classList.contains('cell'))paint(hit);}
+function paint(d){gd[d.dataset.i]=curCol;d.style.background=curCol;}
+function clearGrid(){gd=Array(144).fill('#38bdf8');renderGrid();}
+function saveBg(){var c=document.createElement('canvas');c.width=c.height=12;var x=c.getContext('2d');gd.forEach((v,i)=>{x.fillStyle=v;x.fillRect(i%12,Math.floor(i/12),1,1);});bgUrl=c.toDataURL();g('rm').style.backgroundImage='url('+bgUrl+')';saveAll();say(T('niceRoom'));tab(0);}
+g('ls').onchange=e=>setL(e.target.value);g('ts').onchange=e=>setT(e.target.value);
+g('enterBtn').onclick=doAuth;g('b0').onclick=()=>tab(0);g('b1').onclick=()=>tab(1);g('b2').onclick=()=>tab(2);
+g('pt').onclick=doHug;g('btnFeed').onclick=doFeed;g('btnMed').onclick=doMed;g('btnWash').onclick=doWash;g('btnHug').onclick=doHug;g('sb').onclick=doSleep;g('btnOut').onclick=doLogout;g('dead-ui').onclick=doRebirth;
+g('btnNotif').onclick=attivaNotifiche; g('btnVerso').onclick=faiVerso;
+g('rps0').onclick=()=>playRps(0);g('rps1').onclick=()=>playRps(1);g('rps2').onclick=()=>playRps(2);
+g('btnStar').onclick=startStar;g('star').onclick=()=>{sc++;moveStar();};
+g('btnBath').onclick=startBath;g('btnClr').onclick=clearGrid;g('btnBg').onclick=saveBg;
+document.addEventListener('keydown', (e) => {
+  if (!p || p.d) return;
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'm' || e.key === 'M') {
+    p.b -= YR;
+    p.lm = Math.floor((Date.now() - p.b) / MO);
+    var y = Math.min(3, ageY());
+    say(T('skip') + y + (ln==='ja'?'年目!':'!'));
+    ui();
+  }
+});
+applyLang(); setL(ln); setT(th);
+</script>
+</body>
+</html>
